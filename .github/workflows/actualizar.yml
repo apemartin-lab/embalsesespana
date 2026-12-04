@@ -1,0 +1,54 @@
+name: Actualizar datos de embalses
+
+# El MITECO publica el Boletín Hidrológico los martes. Se comprueba martes, miércoles y jueves
+# (por si la base de datos se publica con retraso) y también se puede lanzar a mano.
+on:
+  schedule:
+    - cron: "17 6 * * 2,3,4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Generar datos desde el histórico oficial del MITECO
+        run: python3 scripts/generar.py
+
+      - name: Publicar cambios
+        run: |
+          if git diff --quiet; then
+            echo "Sin boletín nuevo."
+          else
+            FECHA=$(python3 -c "import json;print(json.load(open('data/datos.json'))['fecha'])")
+            git config user.name "actualizacion-semanal"
+            git config user.email "actions@users.noreply.github.com"
+            git add -A
+            git commit -m "Boletín hidrológico del $FECHA"
+            git push
+          fi
+
+      - name: Pedir a GitHub Pages que republique
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
