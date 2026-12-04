@@ -1,0 +1,24 @@
+Copyright (c) 2026 apemartin-lab. Todos los derechos reservados.
+
+Los elementos originales de este repositorio y de la web que publica (la selección y presentación de la
+información, el diseño, los textos, y la parte del código que sea obra original de su autor) se ofrecen con
+todos los derechos reservados. No se concede licencia para copiarlos, modificarlos, redistribuirlos ni usarlos
+en otros proyectos, con fines comerciales o no, sin permiso previo y por escrito.
+
+Esta web se ha elaborado con asistencia de herramientas de inteligencia artificial, bajo la dirección y la
+selección de su autor. La reserva de derechos anterior alcanza solo a lo que la ley reconoce como obra de autoría
+humana; no se reclaman derechos sobre contenidos que no puedan ser objeto de protección.
+
+Las condiciones de uso de GitHub permiten ver este repositorio y crear copias (forks) dentro de la plataforma.
+Eso no concede ningún otro derecho.
+
+Quedan fuera de este aviso y se rigen por sus propias condiciones (ver THIRD-PARTY-NOTICES.md y licenses/):
+
+- Datos del Boletín Hidrológico y del Inventario de Presas y Embalses del Ministerio para la Transición
+  Ecológica y el Reto Demográfico (MITECO), incluidos los ficheros de data/ elaborados a partir de ellos.
+  Se reutilizan según el aviso legal del MITECO y la Ley 37/2007, citando la fuente y la fecha de actualización.
+  Esta web no es una publicación oficial ni cuenta con el respaldo del MITECO.
+- Límites autonómicos del Instituto Geográfico Nacional (IGN): CC BY 4.0 ign.es.
+- Script es-atlas (licencia MIT).
+- Contorno de costa de Natural Earth (dominio público).
+- Tipografía Barlow y Barlow Condensed (SIL Open Font License 1.1).
