@@ -211,8 +211,8 @@ footer b{color:var(--ink);font-weight:600}
 .pt.dim{opacity:.1;pointer-events:none}
 .lab{fill:var(--ink);font-weight:600;font-family:var(--font-h);stroke:var(--halo);stroke-linejoin:round;paint-order:stroke;pointer-events:none}
 #labels{transition:opacity .3s}
-.back{position:absolute;left:0;top:0;background:var(--paper);box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .3s}
-.grp .back{opacity:1;pointer-events:auto}
+.back{position:absolute;left:0;top:0;background:var(--paper);box-shadow:var(--shadow);opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.grp .back{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .3s}
 .ccl.all{stroke-width:1;stroke-dasharray:4 3;opacity:.38}
 .grp #waterg,.grp #wlg{opacity:0}
 #waterg,#wlg{transition:opacity .35s}
@@ -397,9 +397,15 @@ h2,.headline,.brand,.detail h3,.tip b,.zname{font-family:var(--font-h)}
 }
 .credits.priv summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .credits.priv p{margin:8px 0 0;max-width:68ch}
+/* Accesibilidad: enlace para saltar al contenido y texto solo para lectores de pantalla */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;padding:10px 16px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.content:focus{outline:none}
 </style>
 </head>
 <body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
 <noscript><p style="padding:16px;font:16px/1.5 sans-serif">Embalses de España muestra el nivel de los pantanos por cuencas y comunidades autónomas. Necesita JavaScript para dibujar el mapa y las gráficas. El resumen de la semana está en el texto al final de la página.</p></noscript>
   <header class="intro">
     <div class="top">
@@ -428,7 +434,8 @@ h2,.headline,.brand,.detail h3,.tip b,.zname{font-family:var(--font-h)}
 
   <aside class="mapcol" aria-label="Mapa de embalses">
     <div class="stage" id="map">
-      <svg id="svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de la península con los embalses coloreados por nivel de llenado"></svg>
+      <svg id="svg" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Mapa de la península con los embalses coloreados por nivel de llenado" aria-describedby="mapHelp"></svg>
+      <p class="sr" id="mapHelp">Los embalses del mapa son una sola parada del tabulador: usa las flechas para pasar de uno a otro, de mayor a menor capacidad, Inicio y Fin para ir al primero y al último, e Intro para abrir su ficha. La lista de embalses ofrece los mismos datos.</p>
       <div class="ov" id="rd" aria-hidden="true"></div>
       <div class="ov" id="rdc" aria-hidden="true">nivel nacional</div>
       <div class="ov mk" id="mkAnt" aria-hidden="true"></div>
@@ -443,7 +450,7 @@ h2,.headline,.brand,.detail h3,.tip b,.zname{font-family:var(--font-h)}
     </div>
   </aside>
 
-  <main class="content">
+  <main class="content" id="contenido" tabindex="-1">
     <section id="sec-serie" hidden>
       <h2 id="serieH">Un año hidrológico</h2>
       <p class="sub" id="serieSub">El año hidrológico empieza el 1 de octubre. Así va la reserva comparada con el año pasado y con la media de los últimos diez años.</p>
@@ -787,7 +794,7 @@ function buildMapBase(){
   el("path", { id: "ccall", class: "ccl all", d: "" }, world);
   el("path", { id: "cclp", class: "ccl", d: "" }, world);
   el("g", { id: "pts" }, world);
-  el("g", { id: "labels" }, svg);
+  el("g", { id: "labels", "aria-hidden": "true" }, svg);
 
   new ResizeObserver(layoutMap).observe($("#map"));
   layoutMap();
@@ -863,15 +870,16 @@ function renderPoints(){
   if (reveal) g.classList.add("pre");
   for (const e of pts) {
     const [x, y] = P(e.lon, e.lat), r = 2.3 + Math.sqrt(e.cap) * .17;
-    const n = el("g", { class: `pt lv${lvl(e.pct)}`, tabindex: 0, role: "button", "aria-label": `${e.nombre}, ${pc(e.pct)}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, g);
+    const n = el("g", { class: `pt lv${lvl(e.pct)}`, tabindex: -1, role: "button", "aria-label": `${e.nombre}, ${pc(e.pct)}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, g);
     e._node = n; e._xy = [x, y];
     const k = el("g", { class: "k" }, n);
     el("circle", { class: "dot", r: r.toFixed(2) }, k); el("circle", { class: "ring", r: (r + 3.6).toFixed(2) }, k); el("circle", { r: Math.max(r + 5, 11), fill: "transparent" }, k);
     if (reveal) n.style.transitionDelay = Math.round(250 + clamp(0, (Y_BOT - y) / (Y_BOT - Y_TOP), 1) * 1700) + "ms";
     n.addEventListener("pointerenter", (ev) => showTip(ev, e)); n.addEventListener("pointermove", moveTip); n.addEventListener("pointerleave", hideTip);
     n.addEventListener("focus", () => { const b = n.getBoundingClientRect(); showTip({ clientX: b.x + b.width / 2, clientY: b.y }, e); }); n.addEventListener("blur", hideTip);
-    n.addEventListener("click", () => select(e)); n.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); select(e); } });
+    n.addEventListener("click", () => { rove(e); select(e); }); n.addEventListener("keydown", (k) => ptKey(k, e));
   }
+  state.mapPts = pts; view.rove = null; rove(pts[0]);
   if (reveal) { requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("pre"))); setTimeout(() => { g.classList.remove("pre"); for (const e of pts) e._node.style.transitionDelay = ""; }, 3000); }
   $("#mapnote").textContent = pts.length < state.data.embalses.length ? `${pts.length} de ${state.data.embalses.length} embalses con posición exacta en el mapa. Los demás suman en las cifras y las listas, pero no aparecen en el mapa.` : "";
   setDotScale(); applyDim();
@@ -879,7 +887,34 @@ function renderPoints(){
 function applyDim(){
   const b = state.basin;
   for (const e of state.data.embalses) if (e._node) { e._node.classList.toggle("dim", !!b && gKey(e) !== b); e._node.classList.toggle("sel", state.sel === e); }
-  if (state.sel && state.sel._node) state.sel._node.parentNode.appendChild(state.sel._node);
+  if (state.sel && state.sel._node) { const f = document.activeElement === state.sel._node; state.sel._node.parentNode.appendChild(state.sel._node); if (f) state.sel._node.focus({ preventScroll: true }); }
+  // la parada del tabulador sigue al embalse elegido o, con una zona elegida, se queda dentro de ella
+  if (state.sel && state.sel._node) rove(state.sel);
+  else if (view.rove && b && gKey(view.rove) !== b) rove(ptsNav()[0]);
+}
+/* El mapa es una sola parada del tabulador (tabindex itinerante): las flechas recorren los embalses de mayor a menor capacidad. */
+function ptsNav(){
+  const all = state.mapPts || [], b = state.basin;
+  const inB = b ? all.filter((e) => gKey(e) === b) : all;
+  return inB.length ? inB : all;
+}
+function rove(e){
+  if (!e || !e._node || view.rove === e) return;
+  if (view.rove && view.rove._node) view.rove._node.setAttribute("tabindex", "-1");
+  e._node.setAttribute("tabindex", "0"); view.rove = e;
+}
+function ptKey(k, e){
+  if (k.key === "Enter" || k.key === " ") { k.preventDefault(); return select(e); }
+  const list = ptsNav(), i = list.indexOf(e), last = list.length - 1;
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k.key];
+  let j = null;
+  if (step) j = i < 0 ? 0 : (i + step + list.length) % list.length;
+  else if (k.key === "Home") j = 0;
+  else if (k.key === "End") j = last;
+  else if (k.key === "PageDown") j = Math.min(last, Math.max(0, i) + 10);
+  else if (k.key === "PageUp") j = Math.max(0, i - 10);
+  if (j == null || !list[j]) return;
+  k.preventDefault(); rove(list[j]); list[j]._node.focus({ preventScroll: true });
 }
 
 /* --- acercar el mapa a una cuenca --- */
@@ -1245,6 +1280,8 @@ function setTab(t){
   window.scrollTo(0, 0); if (t === "mapa") requestAnimationFrame(layoutMap);
 }
 document.querySelectorAll("#tabbar [data-tab]").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+// «Saltar al contenido»: en móvil, si la pestaña del mapa oculta el contenido, se vuelve al resumen
+$(".skip").addEventListener("click", (ev) => { ev.preventDefault(); const m = $("#contenido"); if (getComputedStyle(m).display === "none") setTab("resumen"); m.focus({ preventScroll: true }); m.scrollIntoView(); });
 function placeDetail(){ const d = $("#detail"), m = isMobile(); if (m && d.parentNode !== document.body) document.body.appendChild(d); else if (!m && d.parentNode !== $("#slot")) $("#slot").appendChild(d); }
 MQ.addEventListener("change", placeDetail);
 $("#scrim").addEventListener("click", () => closeDetail());
